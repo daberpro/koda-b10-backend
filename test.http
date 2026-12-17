@@ -1,0 +1,25 @@
+@host=127.0.0.1:8080
+
+### Get users
+GET /users
+Host: {{host}}
+
+### Register user
+POST /users/register
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Priemman dev",
+    "email": "dev@priemman.my.id",
+    "password": "test123"
+}
+
+### Login
+POST /users/login
+Host: {{host}}
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 
+
+email=arisusanto%40priemman.my.id&password=test123
+
