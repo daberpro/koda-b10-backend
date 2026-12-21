@@ -7,6 +7,7 @@ import (
 	"github.com/daberpro/koda-b10-backend/internals/apierrors"
 	"github.com/daberpro/koda-b10-backend/internals/dtos"
 	"github.com/daberpro/koda-b10-backend/internals/models"
+	"github.com/daberpro/koda-b10-backend/pkg/argon2hash"
 )
 
 type UserRepositories struct {
@@ -32,10 +33,11 @@ func (ur *UserRepositories) GetByEmail(email string) (models.User, *apierrors.Er
 }
 
 func (ur *UserRepositories) Create(userBody dtos.UserRequestBody) {
+	a2hc := argon2hash.NewDefaultArgon2HashConfig()
 	ur.users = append(ur.users, models.User{
 		Name:      userBody.Name,
 		Email:     userBody.Email,
-		Password:  userBody.Password,
+		Password:  a2hc.Hash(userBody.Password),
 		CreatedAt: time.Now(),
 		UpdatedAt: nil,
 	})
