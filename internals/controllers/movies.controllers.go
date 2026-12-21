@@ -24,16 +24,25 @@ func NewMoviesController(service *services.MoviesService) *MoviesController {
 
 func (mc *MoviesController) GetAll(ctx *gin.Context) {
 
-	mdgs, err := mc.service.GetAll(
+	searchParams := dtos.NewMoviesSearchParams()
+	title := ctx.Query("title")
+	genre := ctx.Query("genre")
+	if title != "" {
+		searchParams.Title = &title
+	}
+	if genre != "" {
+		searchParams.Genre = &title
+	}
+
+	mdgs, errFromService := mc.service.GetAll(
 		ctx.Request.Context(),
-		ctx.Query("title"),
-		ctx.Query("genre"),
+		searchParams,
 	)
 
-	if err != nil {
-		log.Println(err.Error())
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: err.Error(),
+	if errFromService != nil {
+		log.Println(errFromService.Error.Error())
+		ctx.JSON(errFromService.Code, dtos.Response{
+			Message: errFromService.Error.Error(),
 			Error:   true,
 		})
 		return
@@ -59,11 +68,11 @@ func (mc *MoviesController) GetById(ctx *gin.Context) {
 		return
 	}
 
-	mdg, err := mc.service.GetById(ctx.Request.Context(), id)
-	if err != nil {
-		log.Println(err.Error())
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: err.Error(),
+	mrb, errFromService := mc.service.GetById(ctx.Request.Context(), id)
+	if errFromService != nil {
+		log.Println(errFromService.Error.Error())
+		ctx.JSON(errFromService.Code, dtos.Response{
+			Message: errFromService.Error.Error(),
 			Error:   true,
 		})
 		return
@@ -71,7 +80,7 @@ func (mc *MoviesController) GetById(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "ok",
-		Data:    mdg,
+		Data:    mrb,
 	})
 }
 
@@ -94,7 +103,7 @@ func (mc *MoviesController) Create(ctx *gin.Context) {
 		return
 	}
 
-	var movieBody dtos.MovieBody
+	var movieBody dtos.MovieRequestBody
 	if err := ctx.ShouldBindWith(&movieBody, binding.JSON); err != nil {
 		log.Println(err.Error())
 		ctx.JSON(http.StatusBadRequest, dtos.Response{
@@ -104,20 +113,12 @@ func (mc *MoviesController) Create(ctx *gin.Context) {
 		return
 	}
 
-	affectedRows, err := mc.service.Create(ctx.Request.Context(), movieBody)
-	if err != nil {
-		log.Println(err.Error())
+	errFromService := mc.service.Create(ctx.Request.Context(), movieBody)
+	if errFromService != nil {
+		log.Println(errFromService.Error.Error())
 		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: "internal server error",
+			Message: errFromService.Error.Error(),
 			Error:   true,
-		})
-		return
-	}
-
-	if affectedRows == 0 {
-		ctx.JSON(http.StatusConflict, dtos.Response{
-			Message: "failed to add new movie",
-			Error:   false,
 		})
 		return
 	}
@@ -158,7 +159,7 @@ func (mc *MoviesController) UpdateById(ctx *gin.Context) {
 		return
 	}
 
-	var movieBody dtos.MovieBody
+	var movieBody dtos.MovieRequestBody
 	if err := ctx.ShouldBindWith(&movieBody, binding.JSON); err != nil {
 		log.Println(err.Error())
 		ctx.JSON(http.StatusBadRequest, dtos.Response{
@@ -168,20 +169,12 @@ func (mc *MoviesController) UpdateById(ctx *gin.Context) {
 		return
 	}
 
-	affectedRows, err := mc.service.UpdateById(ctx.Request.Context(), movieBody, movieId)
-	if err != nil {
-		log.Println(err.Error())
+	errFromService := mc.service.UpdateById(ctx.Request.Context(), movieBody, movieId)
+	if errFromService != nil {
+		log.Println(errFromService.Error.Error())
 		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: "internal server error",
+			Message: errFromService.Error.Error(),
 			Error:   true,
-		})
-		return
-	}
-
-	if affectedRows == 0 {
-		ctx.JSON(http.StatusNotFound, dtos.Response{
-			Message: "failed to update movie",
-			Error:   false,
 		})
 		return
 	}

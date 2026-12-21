@@ -19,7 +19,15 @@ Content-Type: application/json
 POST /users/login
 Host: {{host}}
 Content-Type: application/x-www-form-urlencoded
-Content-Length: 
+Content-Length:
 
 email=arisusanto%40priemman.my.id&password=test123
 
+### Get all movies
+GET /movies
+Host: {{host}}
+
+### Create new movies
+POST /movies
+Host: {{host}}
+Content-Type: application/json

@@ -2,8 +2,9 @@ package repositories
 
 import (
 	"context"
-	"errors"
+	"log"
 
+	"github.com/daberpro/koda-b10-backend/internals/apierrors"
 	"github.com/daberpro/koda-b10-backend/internals/dtos"
 	"github.com/daberpro/koda-b10-backend/internals/models"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,7 +20,8 @@ func NewMoviesRepositories(dbconn *pgxpool.Pool) *MoviesRepositories {
 	}
 }
 
-func (mr *MoviesRepositories) GetAll(ctx context.Context, searchParams *dtos.MoviesSearchParams) (moviesWithDirectorAndGenre []models.MoviesWithDirectorAndGenre, err error) {
+func (mr *MoviesRepositories) GetAll(ctx context.Context, searchParams *dtos.MoviesSearchParams) (moviesWithDirectorAndGenre []models.MoviesWithDirectorAndGenre, er *apierrors.Error) {
+
 	query := `
 		SELECT m.id, m.title, m.release_date, m.rating, d.first_name, d.last_name, g.name 
 		FROM movies m
@@ -30,6 +32,7 @@ func (mr *MoviesRepositories) GetAll(ctx context.Context, searchParams *dtos.Mov
 		($2::text IS NULL OR lower(g.name) LIKE '%'|| lower($2) || '%')
 		LIMIT 20
 	`
+
 	rows, err := mr.dbconn.Query(
 		ctx,
 		query,
@@ -38,22 +41,25 @@ func (mr *MoviesRepositories) GetAll(ctx context.Context, searchParams *dtos.Mov
 	)
 
 	if err != nil {
-		return []models.MoviesWithDirectorAndGenre{}, errors.New("internal server error")
+		log.Println(err.Error())
+		return []models.MoviesWithDirectorAndGenre{}, apierrors.ErrorInternalServer
 	}
+	defer rows.Close()
 
 	var mdg models.MoviesWithDirectorAndGenre
 	mdgs := make([]models.MoviesWithDirectorAndGenre, 0, 20)
 	for rows.Next() {
 		if err := rows.Scan(
-			&mdg.MovieId,
+			&mdg.Id,
 			&mdg.Title,
 			&mdg.ReleaseDate,
 			&mdg.Rating,
-			&mdg.DirectorFirstName,
-			&mdg.DirectorLastName,
-			&mdg.GenreName,
+			&mdg.Director.FirstName,
+			&mdg.Director.LastName,
+			&mdg.Genre.Name,
 		); err != nil {
-			return []models.MoviesWithDirectorAndGenre{}, errors.New("internal server error")
+			log.Println(err.Error())
+			return []models.MoviesWithDirectorAndGenre{}, apierrors.ErrorInternalServer
 		}
 		mdgs = append(mdgs, mdg)
 	}
@@ -62,10 +68,10 @@ func (mr *MoviesRepositories) GetAll(ctx context.Context, searchParams *dtos.Mov
 
 }
 
-func (mr *MoviesRepositories) GetById(ctx context.Context, id int) (movieWithDirectorAndGenre models.MoviesWithDirectorAndGenre, err error) {
+func (mr *MoviesRepositories) GetById(ctx context.Context, id int) (movieWithDirectorAndGenre models.MoviesWithDirectorAndGenre, er *apierrors.Error) {
 	var mdg models.MoviesWithDirectorAndGenre
 	query := `
-		SELECT m.id, m.title, m.release_date, m.rating, d.first_name, d.last_name, g.name 
+		SELECT m.id, m.title, m.release_date, m.rating, d.first_name, d.last_name, g.name
 		FROM movies m
 		JOIN directors d ON m.director_id = d.id
 		JOIN genres g ON m.genre_id = g.id
@@ -73,21 +79,22 @@ func (mr *MoviesRepositories) GetById(ctx context.Context, id int) (movieWithDir
 	`
 	row := mr.dbconn.QueryRow(ctx, query, id)
 	if err := row.Scan(
-		&mdg.MovieId,
+		&mdg.Id,
 		&mdg.Title,
 		&mdg.ReleaseDate,
 		&mdg.Rating,
-		&mdg.DirectorFirstName,
-		&mdg.DirectorLastName,
-		&mdg.GenreName,
+		&mdg.Director.FirstName,
+		&mdg.Director.LastName,
+		&mdg.Genre.Name,
 	); err != nil {
-		return models.MoviesWithDirectorAndGenre{}, errors.New("internal server error")
+		log.Println(err.Error())
+		return models.MoviesWithDirectorAndGenre{}, apierrors.ErrorInternalServer
 	}
 
 	return mdg, nil
 }
 
-func (mr *MoviesRepositories) Create(ctx context.Context, movieBody dtos.MovieBody) (affectedRows int64, err error) {
+func (mr *MoviesRepositories) Create(ctx context.Context, movieBody dtos.MovieRequestBody) (affectedRows int64, er *apierrors.Error) {
 	query := `
 		INSERT INTO movies (title,release_date,rating,director_id,genre_id)
 		VALUES ($1,$2,$3,$4,$5);
@@ -103,24 +110,24 @@ func (mr *MoviesRepositories) Create(ctx context.Context, movieBody dtos.MovieBo
 	)
 
 	if err != nil {
-		return 0, errors.New("internal server error")
+		log.Println(err.Error())
+		return 0, apierrors.ErrorInternalServer
 	}
 
 	return tag.RowsAffected(), nil
 }
 
-func (mr *MoviesRepositories) UpdateById(ctx context.Context, movieBody dtos.MovieBody, id int) (affectedRows int64, err error) {
+func (mr *MoviesRepositories) UpdateById(ctx context.Context, movieBody dtos.MovieRequestBody, id int) (affectedRows int64, er *apierrors.Error) {
 
 	sql := `
-			UPDATE movies 
-			SET 
+			UPDATE movies
+			SET
 				title = COALESCE($1,title),
 				release_date = COALESCE($2,release_date),
 				rating = COALESCE($3,rating),
 				director_id = COALESCE($4,director_id),
 				genre_id = COALESCE($5,genre_id)
 			WHERE id = $6
-			RETURNING id
 		`
 	tag, err := mr.dbconn.Exec(
 		ctx,
@@ -133,7 +140,8 @@ func (mr *MoviesRepositories) UpdateById(ctx context.Context, movieBody dtos.Mov
 		id,
 	)
 	if err != nil {
-		return 0, errors.New("internal server error")
+		log.Println(err.Error())
+		return 0, apierrors.ErrorInternalServer
 	}
 
 	return tag.RowsAffected(), nil

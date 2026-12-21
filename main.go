@@ -3,13 +3,20 @@ package main
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/daberpro/koda-b10-backend/internals/configs"
 	"github.com/daberpro/koda-b10-backend/internals/routers"
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+
+	err := godotenv.Load()
+	if err != nil {
+		log.Fatal("Error loading .env file")
+	}
 
 	dbconn, err := configs.DBConnection()
 	if err != nil {
@@ -19,10 +26,9 @@ func main() {
 	defer dbconn.Close()
 
 	router := gin.Default()
-	routers.InitUsersRouter(router)
-	routers.InitMovieRouters(router, dbconn)
+	routers.InitRouters(router, dbconn)
 
-	if err := router.Run("localhost:8080"); err != nil {
+	if err := router.Run(fmt.Sprintf("localhost:%s", os.Getenv("APP_PORT"))); err != nil {
 		fmt.Println(err.Error())
 	}
 }
