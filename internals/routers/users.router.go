@@ -18,7 +18,7 @@ func InitUsersRouter(router *gin.Engine) {
 
 	route := router.Group("/users")
 	route.Use(middlewares.AuthUser)
-	route.GET("/", uc.GetAll)
+	route.GET("", uc.GetAll)
 	route.GET("/:email", uc.GetByEmail)
 	route.PATCH("/:email", uc.UpdateByEmail)
 	route.DELETE("/:email", uc.DeleteByEmail)
