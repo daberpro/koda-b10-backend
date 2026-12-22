@@ -32,6 +32,7 @@ func (uc *UsersController) GetByEmail(ctx *gin.Context) {
 		log.Println(err.Error.Error())
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
+			Error:   true,
 		})
 		return
 	}
@@ -41,35 +42,13 @@ func (uc *UsersController) GetByEmail(ctx *gin.Context) {
 	})
 }
 
-func (uc *UsersController) Register(ctx *gin.Context) {
-	urb := dtos.UserRequestBody{}
-	if err := ctx.ShouldBindWith(&urb, binding.JSON); err != nil {
-		log.Println(err.Error())
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: "internal server error",
-		})
-		return
-	}
-
-	if err := uc.us.CreateNewUser(urb); err != nil {
-		log.Println(err.Error.Error())
-		ctx.JSON(err.Code, dtos.Response{
-			Message: err.Error.Error(),
-		})
-		return
-	}
-
-	ctx.JSON(http.StatusCreated, dtos.Response{
-		Message: "User created",
-	})
-}
-
 func (uc *UsersController) UpdateByEmail(ctx *gin.Context) {
 	urb := dtos.UserRequestBody{}
 	if err := ctx.ShouldBindWith(&urb, binding.JSON); err != nil {
 		log.Println(err.Error())
 		ctx.JSON(http.StatusInternalServerError, dtos.Response{
 			Message: "internal server error",
+			Error:   true,
 		})
 		return
 	}
@@ -78,6 +57,7 @@ func (uc *UsersController) UpdateByEmail(ctx *gin.Context) {
 		log.Println(err.Error.Error())
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
+			Error:   true,
 		})
 		return
 	}
@@ -92,6 +72,7 @@ func (uc *UsersController) DeleteByEmail(ctx *gin.Context) {
 		log.Println(err.Error.Error())
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
+			Error:   true,
 		})
 		return
 	}
@@ -99,29 +80,4 @@ func (uc *UsersController) DeleteByEmail(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "Success deleted user",
 	})
-}
-
-func (uc *UsersController) Login(ctx *gin.Context) {
-
-	urb := dtos.UserRequestBody{}
-	if err := ctx.ShouldBindWith(&urb, binding.JSON); err != nil {
-		log.Println(err.Error())
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: "internal server error",
-		})
-		return
-	}
-
-	if err := uc.us.ValidateCredential(urb); err != nil {
-		log.Println(err.Error.Error())
-		ctx.JSON(err.Code, dtos.Response{
-			Message: err.Error.Error(),
-		})
-		return
-	}
-
-	ctx.JSON(http.StatusOK, dtos.Response{
-		Message: "User valid",
-	})
-
 }

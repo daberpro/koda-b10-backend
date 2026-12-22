@@ -2,6 +2,7 @@
 
 ### Get users
 GET /users
+Authorization: hello
 Host: {{host}}
 
 ### Get user by email - existing
@@ -13,7 +14,7 @@ GET /users/notfound@example.com
 Host: {{host}}
 
 ### Register user
-POST /users/register
+POST /auth/register
 Host: {{host}}
 Content-Type: application/json
 

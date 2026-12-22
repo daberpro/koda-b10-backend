@@ -9,9 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func InitUsersRouter(router *gin.Engine) {
+func InitUsersRouter(router *gin.Engine, tempData *[]models.User) {
 
-	tempData := make([]models.User, 0, 20)
 	ur := repositories.NewUserRepositories(tempData)
 	us := services.NewUserService(ur)
 	uc := controllers.NewUserService(us)
@@ -22,7 +21,5 @@ func InitUsersRouter(router *gin.Engine) {
 	route.GET("/:email", uc.GetByEmail)
 	route.PATCH("/:email", uc.UpdateByEmail)
 	route.DELETE("/:email", uc.DeleteByEmail)
-	route.POST("/register", uc.Register)
-	route.POST("/login", uc.Login)
 
 }
